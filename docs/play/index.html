@@ -137,7 +137,14 @@ const params = new URLSearchParams(location.search);
 const ep = (params.get("ep") || "ep00").replace(/[^a-z0-9]/g, "");
 const num = parseInt(ep.slice(2), 10);
 const bar = document.getElementById("bar"), canvas = document.getElementById("canvas");
-window.addEventListener("keydown", e => { if (["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"," ","Tab"].includes(e.key) && document.activeElement === canvas) e.preventDefault(); });
+// GLFW cancels Tab on window. Leave normal focus navigation to the browser,
+// except plain Tab on E08's canvas, where it selects the next object.
+window.addEventListener("keydown", e => {
+  if (e.key !== "Tab" || e.altKey || e.ctrlKey || e.metaKey) return;
+  if (ep === "ep08" && document.activeElement === canvas && !e.shiftKey) return;
+  e.stopImmediatePropagation();
+}, true);
+window.addEventListener("keydown", e => { if (["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"," "].includes(e.key) && document.activeElement === canvas) e.preventDefault(); });
 
 let language = params.get("lang");
 if (language !== "pl" && language !== "en") {
@@ -160,6 +167,15 @@ document.title = `E${two(num)} · ${title} · ${L.crumb} · gamedev.pl`;
 document.getElementById("hint").innerHTML = L.hint
   .replace("{code}", `<a href="${REPO}/tree/${ep}">${L.code}</a>`)
   .replace("{back}", `<a href="../?lang=${language}">${L.back}</a>`);
+if (ep === "ep08") {
+  const keys = document.createElement("span");
+  keys.id = "galleryKeys";
+  keys.textContent = pl
+    ? " Tab wybiera kolejny obiekt. Shift+Tab przenosi fokus poza podgląd."
+    : " Tab selects the next object. Shift+Tab moves focus out of the demo.";
+  document.getElementById("hint").appendChild(keys);
+  canvas.setAttribute("aria-describedby", keys.id);
+}
 const link = (id, n, label) => {
   const a = document.getElementById(id);
   a.textContent = label;
